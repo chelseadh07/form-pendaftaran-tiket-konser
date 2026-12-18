@@ -17,6 +17,7 @@ return [
     'supabase' => [
         'url' => env('SUPABASE_URL'),
         'publishable_key' => env('SUPABASE_KEY'),
+        'auth_redirect_url' => env('SUPABASE_AUTH_REDIRECT_URL') ?: 'https://nightwave.cloudcomp.my.id/supabase',
     ],
 
     'postmark' => [

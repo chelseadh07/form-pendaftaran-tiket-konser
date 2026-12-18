@@ -102,6 +102,7 @@
         data-supabase-app
         data-supabase-url="{{ config('services.supabase.url') }}"
         data-supabase-key="{{ config('services.supabase.publishable_key') }}"
+        data-auth-redirect-url="{{ config('services.supabase.auth_redirect_url') }}"
     >
         <header class="topbar">
             <div class="wordmark">NIGHTWAVE<span> / SUPABASE</span></div>
@@ -138,9 +139,11 @@
                 <div class="actions">
                     <button type="submit">Sign in</button>
                     <button id="sign-up-button" class="secondary" type="button">Create account</button>
+                    <button id="google-sign-in-button" class="secondary" type="button">Continue with Google</button>
                 </div>
             </form>
             <p id="auth-message" class="notice" role="status" aria-live="polite"></p>
+            <p id="email-confirmation-notice" class="notice" role="status" aria-live="polite" hidden></p>
         </section>
 
         <section id="registrations-panel" class="panel" aria-labelledby="registration-heading" hidden>

@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseApp = document.querySelector('[data-supabase-app]');
 const supabaseUrl = supabaseApp?.dataset.supabaseUrl;
 const supabasePublishableKey = supabaseApp?.dataset.supabaseKey;
+const supabaseAuthRedirectUrl = supabaseApp?.dataset.authRedirectUrl;
 const tableName = 'concert_ticket_registrations';
 
 const authForm = document.querySelector('#auth-form');
@@ -10,6 +11,8 @@ const authEmail = document.querySelector('#auth-email');
 const authPassword = document.querySelector('#auth-password');
 const authMessage = document.querySelector('#auth-message');
 const signUpButton = document.querySelector('#sign-up-button');
+const googleSignInButton = document.querySelector('#google-sign-in-button');
+const emailConfirmationNotice = document.querySelector('#email-confirmation-notice');
 const signOutButton = document.querySelector('#sign-out-button');
 const signedInPanel = document.querySelector('#signed-in');
 const accountEmail = document.querySelector('#account-email');
@@ -19,6 +22,7 @@ const registrationList = document.querySelector('#registration-list');
 const registrationMessage = document.querySelector('#registration-message');
 const realtimeStatus = document.querySelector('#realtime-status');
 const saveRegistrationButton = document.querySelector('#save-registration-button');
+const emailConfirmed = new URLSearchParams(window.location.search).get('email_confirmed') === '1';
 
 let supabase;
 let currentUser = null;
@@ -31,6 +35,11 @@ function showMessage(element, message, isError = false) {
 
 function displayError(element, error) {
     showMessage(element, error instanceof Error ? error.message : String(error), true);
+}
+
+if (emailConfirmed) {
+    showMessage(emailConfirmationNotice, 'Email confirmed successfully. You can now sign in.');
+    emailConfirmationNotice.hidden = false;
 }
 
 function formatPrice(amount) {
@@ -196,6 +205,16 @@ async function syncUser(user) {
     registrationsPanel.hidden = !user;
     authEmail.value = user?.email ?? '';
 
+    if (emailConfirmed) {
+        emailConfirmationNotice.hidden = false;
+        showMessage(
+            emailConfirmationNotice,
+            user
+                ? 'Email confirmed successfully. You are signed in and can continue to book tickets.'
+                : 'Email confirmed successfully. You can now sign in.',
+        );
+    }
+
     if (!user) {
         accountEmail.textContent = '';
         registrationList.replaceChildren();
@@ -252,12 +271,16 @@ async function signUp() {
     }
 
     showMessage(authMessage, 'Creating your account...');
+    const confirmationRedirectUrl = new URL(
+        supabaseAuthRedirectUrl || `${window.location.origin}/supabase`,
+    );
+    confirmationRedirectUrl.searchParams.set('email_confirmed', '1');
 
     const { data, error } = await supabase.auth.signUp({
         email: authEmail.value.trim(),
         password: authPassword.value,
         options: {
-            emailRedirectTo: `${window.location.origin}/supabase`,
+            emailRedirectTo: confirmationRedirectUrl.toString(),
         },
     });
 
@@ -295,6 +318,27 @@ signUpButton.addEventListener('click', async () => {
         await signUp();
     } catch (error) {
         displayError(authMessage, error);
+    }
+});
+
+googleSignInButton.addEventListener('click', async () => {
+    googleSignInButton.disabled = true;
+    showMessage(authMessage, 'Redirecting to Google...');
+
+    try {
+        const { error } = await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+                redirectTo: new URL('/supabase', window.location.origin).toString(),
+            },
+        });
+
+        if (error) {
+            throw error;
+        }
+    } catch (error) {
+        displayError(authMessage, error);
+        googleSignInButton.disabled = false;
     }
 });
 
