@@ -12,21 +12,17 @@ class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_form_is_available(): void
+    public function test_registration_page_starts_the_supabase_auth_flow(): void
     {
         $this->get('/')
             ->assertOk()
             ->assertSee('NIGHTWAVE')
             ->assertSee('November 28, 2026')
             ->assertSee('The Obsidian Grand Ballroom, Central Jakarta')
-            ->assertSee('list="buyer-suggestions"', false)
-            ->assertSee('option value="Elizabeth Nathania"', false)
-            ->assertSee('option value="Haning Kumbara"', false)
-            ->assertSee('Elizabeth Nathania')
-            ->assertSee('Haning Kumbara')
-            ->assertSee("'Elizabeth Nathania': 'elizabeth.nathania@ciputra.ac.id'", false)
-            ->assertSee("'Haning Kumbara': 'haning.kumbara@ciputra.ac.id'", false)
-            ->assertSee('Register now');
+            ->assertSee('Create an account or sign in to register for tickets and follow updates in realtime.')
+            ->assertSee('action="'.route('supabase.demo').'"', false)
+            ->assertSee('Register now')
+            ->assertDontSee('Open the Supabase Auth + Realtime demo');
     }
 
     public function test_valid_registration_is_saved_with_server_calculated_total(): void

@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const supabaseApp = document.querySelector('[data-supabase-app]');
+const supabaseUrl = supabaseApp?.dataset.supabaseUrl;
+const supabasePublishableKey = supabaseApp?.dataset.supabaseKey;
 const tableName = 'concert_ticket_registrations';
 
 const authForm = document.querySelector('#auth-form');
@@ -282,7 +283,7 @@ registrationList.addEventListener('click', async (event) => {
 });
 
 if (!supabaseUrl || !supabasePublishableKey) {
-    showMessage(authMessage, 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env, then restart Vite.', true);
+    showMessage(authMessage, 'Supabase is not configured. Set SUPABASE_URL and SUPABASE_KEY in .env.', true);
     authForm.querySelectorAll('button').forEach((button) => {
         button.disabled = true;
     });

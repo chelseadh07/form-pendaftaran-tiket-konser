@@ -93,7 +93,12 @@
     </style>
 </head>
 <body>
-    <main class="shell" data-supabase-app>
+    <main
+        class="shell"
+        data-supabase-app
+        data-supabase-url="{{ config('services.supabase.url') }}"
+        data-supabase-key="{{ config('services.supabase.publishable_key') }}"
+    >
         <header class="topbar">
             <div class="wordmark">NIGHTWAVE<span> / SUPABASE</span></div>
             <a href="{{ route('registrations.create') }}">Back to ticket page</a>

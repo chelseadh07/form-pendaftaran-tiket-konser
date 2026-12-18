@@ -176,114 +176,19 @@
 
         <section class="form-side">
             <div class="form-wrap">
-                <p class="intro"><a href="{{ route('supabase.demo') }}">Open the Supabase Auth + Realtime demo</a></p>
                 <div class="form-heading">
                     <div class="eyebrow">Ticket registration</div>
                     <h2>Claim your place.</h2>
-                    <p class="intro">Choose your ticket and get ready for an unforgettable night. Your registration confirmation will be sent by email.</p>
+                    <p class="intro">Create an account or sign in to register for tickets and follow updates in realtime.</p>
                 </div>
 
-                @if (session('registration_reference'))
-                    <div class="success" role="status">
-                        <strong>Registration complete, {{ session('registration_name') }}!</strong>
-                        Your reference: <span>{{ session('registration_reference') }}</span>
-                        <br>Your registration details have also been sent to your email.
-                    </div>
-                @endif
-
-                <form method="POST" action="{{ route('registrations.store') }}">
-                    @csrf
-                    <div>
-                        <label for="name">Full name</label>
-                        <input id="name" name="name" type="text" value="{{ old('name') }}" placeholder="Name as shown on your ID" autocomplete="name" list="buyer-suggestions" required>
-                        <datalist id="buyer-suggestions">
-                            <option value="Elizabeth Nathania" label="elizabeth.nathania@ciputra.ac.id"></option>
-                            <option value="Haning Kumbara" label="haning.kumbara@ciputra.ac.id"></option>
-                        </datalist>
-                        @error('name') <p class="field-error">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div class="field-grid">
-                        <div>
-                            <label for="email">Email address</label>
-                            <input id="email" name="email" type="email" value="{{ old('email') }}" placeholder="name@example.com" autocomplete="email" required>
-                            @error('email') <p class="field-error">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="phone">WhatsApp number</label>
-                            <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="+62 8xxxxxxxxxx" autocomplete="tel" required>
-                            @error('phone') <p class="field-error">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-
-                    <div class="field-grid">
-                        <div>
-                            <label for="ticket_type">Ticket type</label>
-                            <select id="ticket_type" name="ticket_type" required>
-                                <option value="regular" @selected(old('ticket_type', 'regular') === 'regular')>Regular · IDR 150,000</option>
-                                <option value="vip" @selected(old('ticket_type') === 'vip')>VIP · IDR 350,000</option>
-                            </select>
-                            @error('ticket_type') <p class="field-error">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="quantity">Number of tickets</label>
-                            <select id="quantity" name="quantity" required>
-                                @for ($quantity = 1; $quantity <= 4; $quantity++)
-                                    <option value="{{ $quantity }}" @selected((int) old('quantity', 1) === $quantity)>{{ $quantity }} {{ $quantity === 1 ? 'ticket' : 'tickets' }}</option>
-                                @endfor
-                            </select>
-                            @error('quantity') <p class="field-error">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-
-                    <div class="ticket-summary" aria-live="polite">
-                        <span>Order total</span>
-                        <strong id="total">IDR 150,000</strong>
-                    </div>
-
+                <form method="GET" action="{{ route('supabase.demo') }}">
                     <button type="submit"><span>Register now</span><span aria-hidden="true">→</span></button>
                 </form>
-                <p class="note">Prices are per ticket. A maximum of 4 tickets may be ordered per registration.</p>
+                <p class="note">Continue to Supabase Auth to create an account or sign in before booking.</p>
             </div>
         </section>
     </main>
 
-    <script>
-        const buyerName = document.querySelector('#name');
-        const buyerEmail = document.querySelector('#email');
-        const ticketType = document.querySelector('#ticket_type');
-        const quantity = document.querySelector('#quantity');
-        const total = document.querySelector('#total');
-        const prices = { regular: 150000, vip: 350000 };
-        const suggestedEmails = {
-            'Elizabeth Nathania': 'elizabeth.nathania@ciputra.ac.id',
-            'Haning Kumbara': 'haning.kumbara@ciputra.ac.id',
-        };
-        const suggestedEmailValues = Object.values(suggestedEmails);
-
-        function updateEmailFromName() {
-            const suggestedEmail = suggestedEmails[buyerName.value.trim()];
-
-            if (suggestedEmail) {
-                buyerEmail.value = suggestedEmail;
-            } else if (suggestedEmailValues.includes(buyerEmail.value)) {
-                buyerEmail.value = '';
-            }
-        }
-
-        function updateTotal() {
-            const amount = prices[ticketType.value] * Number(quantity.value);
-            total.textContent = new Intl.NumberFormat('en-ID', {
-                style: 'currency',
-                currency: 'IDR',
-                maximumFractionDigits: 0,
-            }).format(amount);
-        }
-
-        buyerName.addEventListener('input', updateEmailFromName);
-        ticketType.addEventListener('change', updateTotal);
-        quantity.addEventListener('change', updateTotal);
-        updateTotal();
-    </script>
 </body>
 </html>
