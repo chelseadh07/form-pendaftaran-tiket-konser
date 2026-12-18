@@ -1,0 +1,323 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const tableName = 'concert_ticket_registrations';
+
+const authForm = document.querySelector('#auth-form');
+const authEmail = document.querySelector('#auth-email');
+const authPassword = document.querySelector('#auth-password');
+const authMessage = document.querySelector('#auth-message');
+const signUpButton = document.querySelector('#sign-up-button');
+const signOutButton = document.querySelector('#sign-out-button');
+const signedInPanel = document.querySelector('#signed-in');
+const accountEmail = document.querySelector('#account-email');
+const registrationsPanel = document.querySelector('#registrations-panel');
+const registrationForm = document.querySelector('#registration-form');
+const registrationList = document.querySelector('#registration-list');
+const registrationMessage = document.querySelector('#registration-message');
+const realtimeStatus = document.querySelector('#realtime-status');
+const saveRegistrationButton = document.querySelector('#save-registration-button');
+
+let supabase;
+let currentUser = null;
+let realtimeChannel = null;
+
+function showMessage(element, message, isError = false) {
+    element.textContent = message;
+    element.dataset.error = String(isError);
+}
+
+function displayError(element, error) {
+    showMessage(element, error instanceof Error ? error.message : String(error), true);
+}
+
+function formatPrice(amount) {
+    return new Intl.NumberFormat('en-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(amount);
+}
+
+function renderRegistrations(registrations) {
+    registrationList.replaceChildren();
+
+    if (registrations.length === 0) {
+        const emptyMessage = document.createElement('p');
+        emptyMessage.className = 'empty';
+        emptyMessage.textContent = 'No registrations yet. Add one above to get started.';
+        registrationList.append(emptyMessage);
+        return;
+    }
+
+    for (const registration of registrations) {
+        const order = document.createElement('article');
+        order.className = 'order';
+
+        const details = document.createElement('div');
+        const title = document.createElement('h3');
+        title.textContent = `${registration.name} · ${registration.ticket_type.toUpperCase()}`;
+        const ticketDetails = document.createElement('p');
+        ticketDetails.textContent = `${registration.quantity} ${registration.quantity === 1 ? 'ticket' : 'tickets'} · ${formatPrice(registration.total_price)}`;
+        const contactDetails = document.createElement('p');
+        contactDetails.textContent = `${registration.email} · ${registration.phone}`;
+        const createdAt = document.createElement('p');
+        createdAt.textContent = new Date(registration.created_at).toLocaleString();
+        details.append(title, ticketDetails, contactDetails, createdAt);
+
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'secondary';
+        deleteButton.type = 'button';
+        deleteButton.dataset.registrationId = registration.id;
+        deleteButton.textContent = 'Cancel';
+        deleteButton.setAttribute('aria-label', `Cancel registration for ${registration.name}`);
+
+        order.append(details, deleteButton);
+        registrationList.append(order);
+    }
+}
+
+async function loadRegistrations() {
+    if (!currentUser) {
+        return;
+    }
+
+    const { data, error } = await supabase
+        .from(tableName)
+        .select('id, name, email, phone, ticket_type, quantity, total_price, created_at')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        throw error;
+    }
+
+    renderRegistrations(data);
+}
+
+async function syncUser(user) {
+    if (currentUser?.id === user?.id) {
+        return;
+    }
+
+    if (realtimeChannel) {
+        const removalStatus = await supabase.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+
+        if (removalStatus !== 'ok') {
+            throw new Error(`Could not close the previous Realtime channel: ${removalStatus}`);
+        }
+    }
+
+    currentUser = user;
+    authForm.hidden = Boolean(user);
+    signedInPanel.hidden = !user;
+    registrationsPanel.hidden = !user;
+    authEmail.value = user?.email ?? '';
+
+    if (!user) {
+        accountEmail.textContent = '';
+        registrationList.replaceChildren();
+        showMessage(realtimeStatus, '');
+        return;
+    }
+
+    accountEmail.textContent = user.email ?? 'Authenticated account';
+    showMessage(authMessage, '');
+    showMessage(registrationMessage, '');
+
+    await loadRegistrations();
+
+    realtimeChannel = supabase
+        .channel(`concert-ticket-registrations-${user.id}`)
+        .on(
+            'postgres_changes',
+            {
+                event: 'INSERT',
+                schema: 'public',
+                table: tableName,
+                filter: `user_id=eq.${user.id}`,
+            },
+            () => {
+                void loadRegistrations().catch((error) => displayError(registrationMessage, error));
+            },
+        )
+        .subscribe((status, error) => {
+            if (status === 'SUBSCRIBED') {
+                showMessage(realtimeStatus, 'Realtime connected. New registrations will appear automatically.');
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                displayError(realtimeStatus, error ?? new Error(`Realtime subscription ${status.toLowerCase()}.`));
+            } else if (status === 'CLOSED') {
+                showMessage(realtimeStatus, 'Realtime connection closed.', true);
+            }
+        });
+}
+
+async function signUp() {
+    if (!authForm.reportValidity()) {
+        return;
+    }
+
+    showMessage(authMessage, 'Creating your account...');
+
+    const { data, error } = await supabase.auth.signUp({
+        email: authEmail.value.trim(),
+        password: authPassword.value,
+        options: {
+            emailRedirectTo: `${window.location.origin}/supabase`,
+        },
+    });
+
+    if (error) {
+        throw error;
+    }
+
+    if (!data.session) {
+        showMessage(authMessage, 'Account created. Check your email to confirm it, then sign in.');
+    } else {
+        showMessage(authMessage, 'Account created and signed in.');
+    }
+}
+
+authForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    showMessage(authMessage, 'Signing in...');
+
+    try {
+        const { error } = await supabase.auth.signInWithPassword({
+            email: authEmail.value.trim(),
+            password: authPassword.value,
+        });
+
+        if (error) {
+            throw error;
+        }
+    } catch (error) {
+        displayError(authMessage, error);
+    }
+});
+
+signUpButton.addEventListener('click', async () => {
+    try {
+        await signUp();
+    } catch (error) {
+        displayError(authMessage, error);
+    }
+});
+
+signOutButton.addEventListener('click', async () => {
+    try {
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+            throw error;
+        }
+
+        showMessage(authMessage, 'You have signed out.');
+    } catch (error) {
+        displayError(authMessage, error);
+    }
+});
+
+registrationForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    saveRegistrationButton.disabled = true;
+    showMessage(registrationMessage, 'Saving your registration...');
+
+    try {
+        if (!currentUser?.email) {
+            throw new Error('Your signed-in account needs a confirmed email address to register.');
+        }
+
+        const { error } = await supabase.from(tableName).insert({
+            user_id: currentUser.id,
+            name: document.querySelector('#buyer-name').value.trim(),
+            email: currentUser.email,
+            phone: document.querySelector('#buyer-phone').value.trim(),
+            ticket_type: document.querySelector('#ticket-type').value,
+            quantity: Number(document.querySelector('#ticket-quantity').value),
+        });
+
+        if (error) {
+            throw error;
+        }
+
+        registrationForm.reset();
+        await loadRegistrations();
+        showMessage(registrationMessage, 'Registration saved. Realtime will keep this list in sync.');
+    } catch (error) {
+        displayError(registrationMessage, error);
+    } finally {
+        saveRegistrationButton.disabled = false;
+    }
+});
+
+registrationList.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-registration-id]');
+
+    if (!button || !currentUser || !window.confirm('Cancel this ticket registration?')) {
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+        const { error } = await supabase
+            .from(tableName)
+            .delete()
+            .eq('id', button.dataset.registrationId)
+            .eq('user_id', currentUser.id);
+
+        if (error) {
+            throw error;
+        }
+
+        await loadRegistrations();
+        showMessage(registrationMessage, 'Registration cancelled.');
+    } catch (error) {
+        button.disabled = false;
+        displayError(registrationMessage, error);
+    }
+});
+
+if (!supabaseUrl || !supabasePublishableKey) {
+    showMessage(authMessage, 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env, then restart Vite.', true);
+    authForm.querySelectorAll('button').forEach((button) => {
+        button.disabled = true;
+    });
+    signOutButton.disabled = true;
+    saveRegistrationButton.disabled = true;
+} else {
+    supabase = createClient(supabaseUrl, supabasePublishableKey, {
+        realtime: {
+            params: {
+                eventsPerSecond: 10,
+            },
+        },
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        window.setTimeout(() => {
+            void syncUser(session?.user ?? null).catch((error) => {
+                displayError(authMessage, error);
+            });
+        }, 0);
+    });
+
+    supabase.auth.getSession().then(async ({ data: { session }, error }) => {
+        if (error) {
+            throw error;
+        }
+
+        await syncUser(session?.user ?? null);
+    }).catch((error) => displayError(authMessage, error));
+
+    window.addEventListener('beforeunload', () => {
+        subscription.unsubscribe();
+
+        if (realtimeChannel) {
+            void supabase.removeChannel(realtimeChannel);
+        }
+    });
+}

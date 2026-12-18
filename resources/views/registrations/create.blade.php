@@ -176,6 +176,7 @@
 
         <section class="form-side">
             <div class="form-wrap">
+                <p class="intro"><a href="{{ route('supabase.demo') }}">Open the Supabase Auth + Realtime demo</a></p>
                 <div class="form-heading">
                     <div class="eyebrow">Ticket registration</div>
                     <h2>Claim your place.</h2>
