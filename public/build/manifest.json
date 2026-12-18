@@ -37,7 +37,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-WEtTLDOG.js",
+    "file": "assets/app-CDrsPfhH.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -46,7 +46,7 @@
     ]
   },
   "resources/js/supabase.js": {
-    "file": "assets/supabase-By33_JYT.js",
+    "file": "assets/supabase-D99H7xKI.js",
     "name": "supabase",
     "src": "resources/js/supabase.js",
     "isDynamicEntry": true
