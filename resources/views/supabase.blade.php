@@ -73,6 +73,7 @@
         button:disabled { cursor: not-allowed; opacity: 0.55; }
         .secondary { border: 1px solid #59476c; background: transparent; }
         .secondary:hover { background: #21172e; }
+        .google-sign-in { display: inline-flex; align-items: center; gap: 10px; }
         .notice { min-height: 21px; margin: 15px 0 0; color: #d7b4ff; font-size: 13px; line-height: 1.6; }
         .notice[data-error="true"] { color: #ff8caa; }
         .account-email { color: var(--purple-bright); font-weight: 700; }
@@ -139,7 +140,15 @@
                 <div class="actions">
                     <button type="submit">Sign in</button>
                     <button id="sign-up-button" class="secondary" type="button">Create account</button>
-                    <button id="google-sign-in-button" class="secondary" type="button">Continue with Google</button>
+                    <button id="google-sign-in-button" class="secondary google-sign-in" type="button">
+                        <svg data-google-logo aria-hidden="true" width="18" height="18" viewBox="0 0 48 48" focusable="false">
+                            <path fill="#4285F4" d="M43.6 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11c-.5 2.7-2 5-4.3 6.5l7 5.4c4.1-3.8 6.4-9.4 6.4-15.9Z" />
+                            <path fill="#34A853" d="M24 44c5.9 0 10.9-2 14.6-5.3l-7-5.4c-1.9 1.3-4.4 2.1-7.6 2.1-5.8 0-10.7-3.9-12.5-9.2l-7.2 5.6C8 39.5 15.4 44 24 44Z" />
+                            <path fill="#FBBC05" d="M11.5 26.2a13.6 13.6 0 0 1 0-8.4L4.3 12.2a22 22 0 0 0 0 19.6l7.2-5.6Z" />
+                            <path fill="#EA4335" d="M24 8.6c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 2.1 29.9 0 24 0 15.4 0 8 4.5 4.3 12.2l7.2 5.6c1.8-5.3 6.7-9.2 12.5-9.2Z" />
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
                 </div>
             </form>
             <p id="auth-message" class="notice" role="status" aria-live="polite"></p>

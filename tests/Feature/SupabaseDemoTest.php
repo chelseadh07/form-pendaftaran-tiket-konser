@@ -20,6 +20,7 @@ class SupabaseDemoTest extends TestCase
             ->assertSee('Your ticket registrations, live.')
             ->assertSee('Create account')
             ->assertSee('Continue with Google')
+            ->assertSee('data-google-logo', false)
             ->assertSee('Live registrations')
             ->assertSee('data-supabase-app', false)
             ->assertSee('data-supabase-url="https://project.supabase.co"', false)
