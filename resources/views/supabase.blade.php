@@ -81,6 +81,10 @@
         .order h3 { margin: 0 0 6px; font-size: 14px; }
         .order p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
         .order button { min-height: 38px; padding: 0 12px; }
+        .edit-registration { margin-top: 16px; }
+        .edit-registration summary { color: var(--purple-bright); cursor: pointer; font-size: 12px; font-weight: 700; }
+        .edit-form { margin-top: 14px; }
+        .edit-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; }
         .empty { color: var(--muted); font-size: 13px; }
         [hidden] { display: none !important; }
         @media (max-width: 560px) {
@@ -106,7 +110,7 @@
 
         <p class="eyebrow">Authentication · PostgreSQL · Realtime</p>
         <h1>Your ticket registrations, live.</h1>
-        <p class="lead">Create an account or sign in with Supabase Auth. Registrations are stored in Supabase and kept private to your account with Row Level Security. Open this page in another tab with the same account to see new registrations arrive live.</p>
+        <p class="lead">Create an account or sign in with Supabase Auth. Registrations are stored in Supabase and kept private to your account with Row Level Security. New registrations and edits appear live in another tab signed into the same account.</p>
 
         <section class="panel" aria-labelledby="account-heading">
             <div class="panel-heading">
@@ -143,7 +147,7 @@
             <div class="panel-heading">
                 <div>
                     <h2 id="registration-heading">Book tickets</h2>
-                    <p>Each record belongs to your signed-in account. New inserts appear in this list through Supabase Realtime.</p>
+                    <p>Each record belongs to your signed-in account. New registrations and edits appear here through Supabase Realtime.</p>
                 </div>
                 <p id="realtime-status" class="notice" role="status" aria-live="polite"></p>
             </div>
@@ -184,7 +188,7 @@
             <div class="panel-heading" style="margin-top: 32px">
                 <div>
                     <h2>Live registrations</h2>
-                    <p>Only registrations owned by your account can be listed or removed.</p>
+                    <p>Only registrations owned by your account can be listed, edited, or removed.</p>
                 </div>
             </div>
             <div id="registration-list" class="order-list" aria-live="polite"></div>

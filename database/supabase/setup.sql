@@ -20,6 +20,13 @@ alter table public.concert_ticket_registrations enable row level security;
 revoke all on table public.concert_ticket_registrations from anon, authenticated;
 grant usage on schema public to authenticated;
 grant select, insert, delete on table public.concert_ticket_registrations to authenticated;
+revoke update on table public.concert_ticket_registrations from anon, authenticated;
+revoke update (name, phone, ticket_type, quantity)
+    on table public.concert_ticket_registrations
+    from anon, authenticated;
+grant update (name, phone, ticket_type, quantity)
+    on table public.concert_ticket_registrations
+    to authenticated;
 
 drop policy if exists "Users can read their own ticket registrations"
     on public.concert_ticket_registrations;
@@ -35,6 +42,15 @@ create policy "Users can create their own ticket registrations"
     on public.concert_ticket_registrations
     for insert
     to authenticated
+    with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can update their own ticket registrations"
+    on public.concert_ticket_registrations;
+create policy "Users can update their own ticket registrations"
+    on public.concert_ticket_registrations
+    for update
+    to authenticated
+    using ((select auth.uid()) = user_id)
     with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can delete their own ticket registrations"

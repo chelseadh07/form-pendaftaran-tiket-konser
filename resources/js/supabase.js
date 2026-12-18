@@ -41,6 +41,42 @@ function formatPrice(amount) {
     }).format(amount);
 }
 
+function createTextField(labelText, fieldName, value, maxLength, type = 'text') {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+
+    label.textContent = labelText;
+    input.name = fieldName;
+    input.type = type;
+    input.value = value;
+    input.maxLength = maxLength;
+    input.required = true;
+    label.append(input);
+
+    return label;
+}
+
+function createSelectField(labelText, fieldName, choices, selectedValue) {
+    const label = document.createElement('label');
+    const select = document.createElement('select');
+
+    label.textContent = labelText;
+    select.name = fieldName;
+    select.required = true;
+
+    for (const choice of choices) {
+        const option = document.createElement('option');
+        option.value = choice.value;
+        option.textContent = choice.label;
+        option.selected = choice.value === selectedValue;
+        select.append(option);
+    }
+
+    label.append(select);
+
+    return label;
+}
+
 function renderRegistrations(registrations) {
     registrationList.replaceChildren();
 
@@ -66,6 +102,49 @@ function renderRegistrations(registrations) {
         const createdAt = document.createElement('p');
         createdAt.textContent = new Date(registration.created_at).toLocaleString();
         details.append(title, ticketDetails, contactDetails, createdAt);
+
+        const editDetails = document.createElement('details');
+        editDetails.className = 'edit-registration';
+        const editSummary = document.createElement('summary');
+        editSummary.textContent = 'Edit registration';
+
+        const editForm = document.createElement('form');
+        editForm.className = 'edit-form';
+        editForm.dataset.registrationId = registration.id;
+
+        const editFields = document.createElement('div');
+        editFields.className = 'form-grid';
+        editFields.append(
+            createTextField('Full name', 'name', registration.name, 120),
+            createTextField('WhatsApp number', 'phone', registration.phone, 24, 'tel'),
+            createSelectField('Ticket type', 'ticket_type', [
+                { value: 'regular', label: 'Regular · IDR 150,000' },
+                { value: 'vip', label: 'VIP · IDR 350,000' },
+            ], registration.ticket_type),
+            createSelectField('Number of tickets', 'quantity', Array.from({ length: 4 }, (_, index) => {
+                const quantity = index + 1;
+
+                return {
+                    value: String(quantity),
+                    label: `${quantity} ${quantity === 1 ? 'ticket' : 'tickets'}`,
+                };
+            }), String(registration.quantity)),
+        );
+
+        const editNote = document.createElement('p');
+        editNote.className = 'edit-note';
+        editNote.textContent = 'Email stays linked to your account. The ticket total recalculates automatically.';
+
+        const editActions = document.createElement('div');
+        editActions.className = 'actions';
+        const updateButton = document.createElement('button');
+        updateButton.type = 'submit';
+        updateButton.textContent = 'Save changes';
+        editActions.append(updateButton);
+
+        editForm.append(editFields, editNote, editActions);
+        editDetails.append(editSummary, editForm);
+        details.append(editDetails);
 
         const deleteButton = document.createElement('button');
         deleteButton.className = 'secondary';
@@ -130,6 +209,10 @@ async function syncUser(user) {
 
     await loadRegistrations();
 
+    const refreshRegistrations = () => {
+        void loadRegistrations().catch((error) => displayError(registrationMessage, error));
+    };
+
     realtimeChannel = supabase
         .channel(`concert-ticket-registrations-${user.id}`)
         .on(
@@ -140,13 +223,21 @@ async function syncUser(user) {
                 table: tableName,
                 filter: `user_id=eq.${user.id}`,
             },
-            () => {
-                void loadRegistrations().catch((error) => displayError(registrationMessage, error));
+            refreshRegistrations,
+        )
+        .on(
+            'postgres_changes',
+            {
+                event: 'UPDATE',
+                schema: 'public',
+                table: tableName,
+                filter: `user_id=eq.${user.id}`,
             },
+            refreshRegistrations,
         )
         .subscribe((status, error) => {
             if (status === 'SUBSCRIBED') {
-                showMessage(realtimeStatus, 'Realtime connected. New registrations will appear automatically.');
+                showMessage(realtimeStatus, 'Realtime connected. New registrations and edits will appear automatically.');
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
                 displayError(realtimeStatus, error ?? new Error(`Realtime subscription ${status.toLowerCase()}.`));
             } else if (status === 'CLOSED') {
@@ -251,6 +342,66 @@ registrationForm.addEventListener('submit', async (event) => {
         displayError(registrationMessage, error);
     } finally {
         saveRegistrationButton.disabled = false;
+    }
+});
+
+registrationList.addEventListener('submit', async (event) => {
+    const editForm = event.target.closest('form[data-registration-id]');
+
+    if (!editForm || !currentUser) {
+        return;
+    }
+
+    event.preventDefault();
+    const updateButton = editForm.querySelector('button[type="submit"]');
+    updateButton.disabled = true;
+    showMessage(registrationMessage, 'Updating your registration...');
+
+    try {
+        const formData = new FormData(editForm);
+        const name = formData.get('name');
+        const phone = formData.get('phone');
+        const ticketType = formData.get('ticket_type');
+        const quantity = formData.get('quantity');
+
+        if ([name, phone, ticketType, quantity].some((value) => typeof value !== 'string')) {
+            throw new Error('Complete all ticket details before saving.');
+        }
+
+        const updatedName = name.trim();
+        const updatedPhone = phone.trim();
+
+        if (!updatedName || !updatedPhone) {
+            throw new Error('Full name and WhatsApp number are required.');
+        }
+
+        const { data, error } = await supabase
+            .from(tableName)
+            .update({
+                name: updatedName,
+                phone: updatedPhone,
+                ticket_type: ticketType,
+                quantity: Number(quantity),
+            })
+            .eq('id', editForm.dataset.registrationId)
+            .eq('user_id', currentUser.id)
+            .select('id')
+            .maybeSingle();
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data) {
+            throw new Error('This registration could not be found or you do not have permission to edit it.');
+        }
+
+        await loadRegistrations();
+        showMessage(registrationMessage, 'Registration updated. The ticket total was recalculated.');
+    } catch (error) {
+        displayError(registrationMessage, error);
+    } finally {
+        updateButton.disabled = false;
     }
 });
 
